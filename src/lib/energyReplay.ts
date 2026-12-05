@@ -305,9 +305,13 @@ export async function recomputeEnergyAndScoresFrom(
         select: { name: true, email: true },
       });
       if (victim) {
-        sendOvertakeVictimEmail(victim.email, victim.name, finaleOvertakeVictim.points).catch((e) =>
-          console.error("Échec envoi mail Mode Overtake :", e)
-        );
+        // Attendu (pas fire-and-forget) : en serverless, la fonction peut être
+        // gelée dès la réponse envoyée au caller, coupant un envoi SMTP en cours.
+        try {
+          await sendOvertakeVictimEmail(victim.email, victim.name, finaleOvertakeVictim.points);
+        } catch (e) {
+          console.error("Échec envoi mail Mode Overtake :", e);
+        }
       }
     }
   }

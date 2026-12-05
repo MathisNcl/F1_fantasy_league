@@ -51,9 +51,13 @@ export async function GET() {
       data: { revealEmailSentAt: new Date() },
     });
     if (claimed.count === 1) {
-      sendOconFiredEmail(ocon.user.email, ocon.user.name).catch((e) =>
-        console.error("Échec envoi mail Esteban Ocon :", e)
-      );
+      // Attendu (pas fire-and-forget) : en serverless, la fonction peut être
+      // gelée dès la réponse envoyée, coupant un envoi SMTP encore en cours.
+      try {
+        await sendOconFiredEmail(ocon.user.email, ocon.user.name);
+      } catch (e) {
+        console.error("Échec envoi mail Esteban Ocon :", e);
+      }
     }
   }
 
@@ -84,9 +88,11 @@ export async function GET() {
       );
       for (const v of victims) {
         if (await claimFinaleNotification(raceId, v.userId, "CREVAISON_VICTIM")) {
-          sendCrevaisonVictimEmail(v.user.email, v.user.name, driverLabel(crevaison.targetDriver)).catch((e) =>
-            console.error("Échec envoi mail Crevaison :", e)
-          );
+          try {
+            await sendCrevaisonVictimEmail(v.user.email, v.user.name, driverLabel(crevaison.targetDriver));
+          } catch (e) {
+            console.error("Échec envoi mail Crevaison :", e);
+          }
         }
       }
     }
@@ -95,9 +101,11 @@ export async function GET() {
       const victims = picks.filter((p) => p.team === pitStop.targetTeam);
       for (const v of victims) {
         if (await claimFinaleNotification(raceId, v.userId, "PIT_STOP_VICTIM")) {
-          sendPitStopVictimEmail(v.user.email, v.user.name, pitStop.targetTeam).catch((e) =>
-            console.error("Échec envoi mail Pit stop raté :", e)
-          );
+          try {
+            await sendPitStopVictimEmail(v.user.email, v.user.name, pitStop.targetTeam);
+          } catch (e) {
+            console.error("Échec envoi mail Pit stop raté :", e);
+          }
         }
       }
     }
@@ -110,9 +118,11 @@ export async function GET() {
         select: { name: true, email: true },
       });
       if (victim) {
-        sendFerrariVictimEmail(victim.email, victim.name, driverLabel(ferrari.targetUserDriver)).catch((e) =>
-          console.error("Échec envoi mail Stratégie Ferrari :", e)
-        );
+        try {
+          await sendFerrariVictimEmail(victim.email, victim.name, driverLabel(ferrari.targetUserDriver));
+        } catch (e) {
+          console.error("Échec envoi mail Stratégie Ferrari :", e);
+        }
       }
     }
   }
